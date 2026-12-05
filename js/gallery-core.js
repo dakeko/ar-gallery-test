@@ -24,6 +24,18 @@
   var RADIUS = SCREEN ? 3.2 : 3.0;     // 見る人からの距離（m）
   var MAX_W = SCREEN ? 3.0 : 1.3;      // 1枚の大きさの上限（m）
   var MAX_H = SCREEN ? 2.0 : 1.3;
+  var FOV = 70;                        // カメラの縦の見える角度（度）
+  // ショールームは、画面に絵が2枚くらい並んで見える大きさにする（DAKE 2026-12-05「スマホの画面に2つぐらい並べて見えたい」）。
+  // スマホを縦に持つと横に見える幅がせまいので、開いたときの画面の形から、正面に見える横幅を計算して1枚の大きさを決める。
+  // 見える横幅の約85%に「絵・すき間・絵」が入る大きさ（となりの絵の端も少し見えて、続きがあると分かる）
+  if (!SCREEN) {
+    var aspect0 = (window.innerWidth || 390) / (window.innerHeight || 844);
+    var halfH = Math.atan(Math.tan(FOV / 2 * Math.PI / 180) * aspect0);
+    var viewW = 2 * RADIUS * Math.tan(halfH);
+    var fitW = (viewW * 0.85 - 0.2) / 2;
+    MAX_W = Math.max(0.5, Math.min(MAX_W, fitW));
+    MAX_H = Math.max(MAX_W, Math.min(MAX_H, MAX_W * 1.4));
+  }
   var FOCUS = SCREEN ? 1.2 : 0.42;     // 正面とみなす角度（ラジアン）
 
   function make(tag, props, parent) {
@@ -92,7 +104,7 @@
     renderer: 'alpha: true; antialias: true; colorManagement: true'
   });
   var camEl = make('a-entity', {
-    camera: 'fov: 70; near: 0.05; far: 100',
+    camera: 'fov: ' + FOV + '; near: 0.05; far: 100',
     position: '0 ' + EYE + ' 0',
     'look-controls': 'magicWindowTrackingEnabled: true; touchEnabled: false; mouseEnabled: true'
   }, scene);
@@ -119,7 +131,7 @@
   // 並べる角度（度）：上から見て、1枚目が正面。2枚目から右へ。
   // 絵と絵のすき間が GAP（m）になるように、となり同士の絵の幅から角度を決める（DAKE 2026-12-05「間が広すぎる」）。
   // 一周に入りきらないときは、一周に同じ間で並べる
-  var GAP = 0.2;
+  var GAP = 0.2;   // 上の 1枚の大きさの計算にも 0.2 を使っている
   function sizeOf(it) {
     var aspect = it.height / it.width;
     var w = MAX_W, h = w * aspect;
@@ -166,7 +178,7 @@
     plane.setAttribute('material', mat);
     if (it.caption) {
       var c = captionCanvas(it.caption, i);
-      var cw = Math.max(w, 1.0), ch = cw * c.height / c.width;
+      var cw = Math.max(w, Math.min(1.0, MAX_W)), ch = cw * c.height / c.width;
       make('a-entity', {
         geometry: 'primitive: plane; width: ' + cw.toFixed(3) + '; height: ' + ch.toFixed(3),
         material: 'shader: flat; transparent: true; side: double; src: #gal-cap-' + i,
