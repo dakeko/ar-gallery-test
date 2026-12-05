@@ -94,22 +94,57 @@
   var camEl = make('a-entity', {
     camera: 'fov: 70; near: 0.05; far: 100',
     position: '0 ' + EYE + ' 0',
-    'look-controls': 'magicWindowTrackingEnabled: true; touchEnabled: true; mouseEnabled: true'
+    'look-controls': 'magicWindowTrackingEnabled: true; touchEnabled: false; mouseEnabled: true'
   }, scene);
+
+  // 指でなぞって見回す（A-Frame のままだと、画面の端から端までで半周〔180度〕回って速すぎるので、自分で受け持つ）
+  // TOUCH_TURN：画面の端から端までなぞったときに回る角度（度）（DAKE 2026-12-05「ものすごく速いスピードで動く」）
+  var TOUCH_TURN = 60;
+  var touchX = null;
+  scene.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 1) touchX = e.touches[0].pageX;
+  }, { passive: true });
+  scene.addEventListener('touchmove', function (e) {
+    if (touchX === null || e.touches.length !== 1) return;
+    var lc = camEl.components['look-controls'];
+    if (!lc || !lc.yawObject) return;
+    var x = e.touches[0].pageX;
+    var width = (scene.canvas && scene.canvas.clientWidth) || window.innerWidth;
+    lc.yawObject.rotation.y += (x - touchX) / width * TOUCH_TURN * Math.PI / 180;
+    touchX = x;
+  }, { passive: true });
+  scene.addEventListener('touchend', function () { touchX = null; }, { passive: true });
   var group = make('a-entity', { id: 'gal-items' }, scene);
 
-  // 並べる角度（度）：上から見て、1枚目が正面。2枚目から右へ
-  function angleOf(i, n) {
-    if (SCREEN || n === 1) return 0;
-    // 6つ以上はぐるっと一周。5つまでは 45度ずつ右へ（スマホを右に回していくと順に見える）
-    return -i * (n >= 6 ? 360 / n : 45);
-  }
-
-  var panels = items.map(function (it, i) {
+  // 並べる角度（度）：上から見て、1枚目が正面。2枚目から右へ。
+  // 絵と絵のすき間が GAP（m）になるように、となり同士の絵の幅から角度を決める（DAKE 2026-12-05「間が広すぎる」）。
+  // 一周に入りきらないときは、一周に同じ間で並べる
+  var GAP = 0.2;
+  function sizeOf(it) {
     var aspect = it.height / it.width;
     var w = MAX_W, h = w * aspect;
     if (h > MAX_H) { h = MAX_H; w = h / aspect; }
-    var deg = angleOf(i, items.length);
+    return [w, h];
+  }
+  var sizes = items.map(sizeOf);
+  var angles = [0];
+  for (var k = 1; k < items.length; k++) {
+    var arc = sizes[k - 1][0] / 2 + sizes[k][0] / 2 + GAP;
+    angles.push(angles[k - 1] - arc / RADIUS * 180 / Math.PI);
+  }
+  if (items.length > 1) {
+    var lastArc = sizes[items.length - 1][0] / 2 + sizes[0][0] / 2 + GAP;
+    var full = -angles[items.length - 1] + lastArc / RADIUS * 180 / Math.PI;
+    if (full > 360) angles = items.map(function (_, j) { return -j * 360 / items.length; });
+  }
+  function angleOf(i) {
+    if (SCREEN || items.length === 1) return 0;
+    return angles[i];
+  }
+
+  var panels = items.map(function (it, i) {
+    var w = sizes[i][0], h = sizes[i][1];
+    var deg = angleOf(i);
     var rad = deg * Math.PI / 180;
     var holder = make('a-entity', {
       position: (-Math.sin(rad) * RADIUS).toFixed(3) + ' ' + EYE + ' ' + (-Math.cos(rad) * RADIUS).toFixed(3),
