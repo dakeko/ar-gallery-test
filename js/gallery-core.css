@@ -1,0 +1,51 @@
+/*
+ * このファイルは何のためのものか：
+ *   ARを作るアプリ（HelloAR）の「空中に浮かべる」ARの見た目（はじめの画面・カメラの映像・下の説明の帯・ボタン）。
+ *   色やボタンの形は、DAKEの作品（赤 #c8102e のボタン）にそろえてある。
+ */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #fff;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+/* カメラの映像（いちばん奥） */
+#gal-camera, #gal-backdrop { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+#gal-backdrop { background: radial-gradient(ellipse at 50% 35%, #3b3446 0%, #17141c 60%, #0b0a0d 100%); }
+
+/* 3D の画面（カメラの映像の上・すきとおる） */
+a-scene { position: fixed !important; inset: 0; z-index: 1; }
+.a-canvas { background: transparent !important; }
+.gal-media { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; z-index: -1; }
+
+/* はじめの画面 */
+#gal-start { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(10, 8, 12, .82); text-align: center; }
+#gal-start .box { max-width: 420px; }
+#gal-start h1 { margin: 0 0 12px; font-size: 22px; line-height: 1.5; }
+#gal-start p { margin: 0 0 24px; font-size: 16px; line-height: 1.8; color: #eee; }
+#gal-start .note { margin: 18px 0 0; font-size: 13px; color: #bbb; }
+
+.gal-button { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; border: 0;
+  border-radius: 999px; color: #fff; background: #c8102e; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); text-decoration: none; }
+.gal-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* 見ている間のボタンと帯 */
+#gal-hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#gal-hud > * { pointer-events: auto; }
+#gal-recenter { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; min-height: 44px; padding: 0 16px;
+  border: 1px solid rgba(255,255,255,.5); border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font: inherit; font-size: 14px;
+  font-weight: 600; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#gal-hint { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content;
+  max-width: calc(100% - 24px); margin: 0; padding: 8px 14px; border-radius: 12px; background: rgba(0,0,0,.5); font-size: 13px;
+  line-height: 1.6; text-align: center; pointer-events: none; transition: opacity .6s; }
+#gal-hint.is-fading { opacity: 0; }
+#gal-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 10px 12px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(0,0,0,.7), rgba(0,0,0,0)); min-height: 96px; }
+#gal-caption { flex: 1 1 100%; margin: 0; font-size: 15px; line-height: 1.6; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+#gal-caption:empty { display: none; }
+#gal-sound { min-height: 48px; padding: 0 18px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: rgba(0,0,0,.45);
+  color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+#gal-link { min-height: 48px; padding: 0 24px; font-size: 16px; }
